@@ -42,10 +42,11 @@ Work cards, in order: `k-crm`, `k-compare` (ICON website), `k-ranks` (ICON SEO),
 - Each video needs `name.mp4`, `name-loop.mp4` and `name.webp`. The script works out the loop's name from the link.
 - The `<html>` class is `motion` normally and `calm` with reduced motion, or if the script fails. Changes must work in both.
 - The page description appears three times in the `<head>`: description, `og:description` and the JSON-LD block. The hero has similar wording. Keep them in step.
-- Opening: a loader (`.loader` in `index.html`, styles at the end of the CSS) shows the small 3D figure inside a hologram shield. He turns, checks his watch and rolls his eyes with his head still, for at least one 3-second loop. Then he leaps and the site's script plays its own animation: letters burst out, he jumps across them. The owner wants all of this.
-- The fake ad that used to open the site is not wanted. The script still expects its elements, so an empty, hidden `.ad` stays in `index.html`, and the inline script skips past the ad's time. Keep both.
+- Opening: a loader (`.loader` in `index.html`, styles at the end of the CSS) shows a realistic small 3D figure inside a hologram shield. He turns and checks his watch, then the view moves in close while he rolls his eyes with his head still. One loop lasts 4 seconds. Then he leaps and the site's script plays its own animation: letters burst out and he jumps across them. The owner wants all of this, with natural proportions rather than a cartoon look.
+- The script has him jump 8 times. The inline script takes out 2 jumps by getting hold of the animation through the script's own `?pause` setting, without changing the script file.
+- The fake ad that used to open the site is not wanted. The script still expects its elements, so an empty, hidden `.ad` stays in `index.html`, and the inline script starts after the ad's time. Keep both.
 - The inline script at the end of the `<head>` loads the main script. Visitors with reduced motion, or arriving on a link such as `#work`, skip the opening.
-- `img/loader.webp` is a sheet of 56 frames, 8 across and 7 down, made by `tools/loader/render.js` from the 3D model in `tools/loader/model.html`. If the number of frames changes, the `turn` steps in the CSS must change too.
+- `img/loader.webp` (48 frames, 8 by 6), `img/loader-bust.webp` and `img/loader-face.webp` (32 frames, 8 by 4) are made by `tools/loader/render.js` from the 3D model in `tools/loader/model.html`. If the number of frames changes, the `turn` and `roll` steps in the CSS must change too.
 
 ## Check every change
 
