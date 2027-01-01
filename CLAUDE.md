@@ -1,6 +1,6 @@
 # Sharique Nazer: portfolio site
 
-One-page portfolio for Sharique Nazer, a digital marketer in Doha, Qatar. Live at https://shariquenazer.vercel.app
+One-page portfolio for Sharique Nazer, a digital marketer in Doha, Qatar. Live at https://shariquenazer.vercel.app, moving to https://srqthemarketer.vercel.app (the page, `robots.txt` and `sitemap.xml` already use the new address).
 
 This folder is a copy downloaded from the live site on 1 January 2027, not the original source project. It is plain HTML, CSS and compressed JavaScript with no build step. The edits since then are in the git history.
 
