@@ -22,6 +22,6 @@ const server = http.createServer((q, r) => {
     const out = path.join(root, 'img', name); fs.writeFileSync(out, Buffer.from(data.split(',')[1], 'base64')); console.log(name, fs.statSync(out).size)
   }
   const list = (what, n) => Array.from({ length: n }, (_, i) => [what, i / n])
-  await save('loader.webp', [...list('turn', 46), ['crouch', 0], ['leap', -35]], 8, [0, 0, 220, 400], 1.5, .62)
+  await save('loader.webp', [...list('turn', 46), ['crouch', 0], ['leap', -35]], 8, [0, 0, 220, 400], 1.5, .68)
   await b.close(); server.close(); server.closeAllConnections()
 })
