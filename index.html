@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>document.documentElement.className = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'motion'
+<script>document.documentElement.className = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : location.hash.length > 1 ? 'motion' : 'motion opening'
 // If the site's script fails or takes too long, show the still version, which needs no script
 const still = () => { document.documentElement.className = 'calm' }
-window.openingTimer = setTimeout(still, 6000)
-addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') still() }, true)</script>
+window.openingTimer = setTimeout(still, 12000)
+addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') still() }, true)
+// Load the jumping figure early. The loader picture comes first
+window.figure = document.documentElement.className !== 'motion opening' ? [] : ['/img/loader', '/assets/armA-Ct3xjSf5', '/assets/armB-utOFJmiG', '/assets/foreA-DpNoJURx', '/assets/foreB-myfiLPt_', '/assets/head-JQ3Ehu3p', '/assets/hip-ClS_uXet', '/assets/shinA-BuV7hPjQ', '/assets/shinB-CFnwd4Mf', '/assets/thighA-CY2b71hW', '/assets/thighB-NO1t19Yq', '/assets/torso-DyE_mxkx'].map((n) => Object.assign(new Image(), { src: `${n}.webp` }))</script>
 <title>Sharique Nazer | Digital Marketer in Doha, Qatar</title>
 <meta name="description" content="Digital marketer in Doha. I help businesses grow with marketing people actually stop for: ads, SEO, content, websites and AI automations. Over four years in India, Saudi Arabia and Qatar.">
 <link rel="canonical" href="https://srqthemarketer.vercel.app/">
@@ -19,12 +21,37 @@ addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') still() },
 <meta name="theme-color" content="#1d1e20">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" crossorigin src="/assets/index-DdxzQQXg.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/index-DdxzQQXg.js">
+  <script type="module">
+// The loader: the small 3D figure is scanned inside a shield while the page loads, checks his watch and rolls his eyes, then leaps off as the site's script starts the opening
+const root = document.documentElement, box = document.querySelector('.loader'), turn = box.querySelector('.turn')
+const opening = () => root.classList.contains('opening'), wait = (ms) => new Promise((r) => setTimeout(r, ms))
+if (opening()) {
+  const photo = document.querySelector('.portrait img')
+  await Promise.race([window.figure[0].decode().catch(() => {}), wait(4000)])
+  box.classList.add('on')
+  await Promise.race([Promise.all([...window.figure, photo].map((i) => i.decode().catch(() => {}))), wait(6000)])
+  // Let him finish his turn and eye roll, so he faces the front
+  await Promise.race([new Promise((r) => turn.addEventListener('animationiteration', r, { once: true })), wait(3400)])
+  box.classList.add('crouch')
+  await wait(170)
+}
+try { await import('/assets/index-DdxzQQXg.js') } catch { still() }
+if (opening()) {
+  // The script's opening begins with a fake ad, which is hidden. A key press skips it
+  dispatchEvent(new KeyboardEvent('keydown'))
+  box.classList.add('leap')
+  await wait(540)
+}
+box.remove()
+  </script>
   <link rel="stylesheet" crossorigin href="/assets/index-B-ARkHLT.css">
 </head>
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
+<div class="loader" aria-hidden="true"><svg class="sh back" viewBox="0 0 300 420"><defs><linearGradient id="sh-e"><stop offset="0" stop-color="#4fb3a5" stop-opacity=".5"/><stop offset=".22" stop-color="#4fb3a5" stop-opacity=".1"/><stop offset=".78" stop-color="#4fb3a5" stop-opacity=".1"/><stop offset="1" stop-color="#4fb3a5" stop-opacity=".5"/></linearGradient><linearGradient id="sh-m"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".22"/><stop offset=".65" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff"/></linearGradient><linearGradient id="sh-t" x2="0" y2="1"><stop offset="0" stop-color="#4fb3a5" stop-opacity="0"/><stop offset="1" stop-color="#8ff0e2" stop-opacity=".42"/></linearGradient><radialGradient id="sh-g"><stop offset="0" stop-color="#4fb3a5" stop-opacity=".55"/><stop offset="1" stop-color="#4fb3a5" stop-opacity="0"/></radialGradient><pattern id="sh-h" width="30" height="52" patternUnits="userSpaceOnUse"><path d="M15 0v9L0 17.5v17L15 43v9M15 9l15 8.5v17L15 43" fill="none" stroke="#8ff0e2" stroke-width="1.1"/></pattern><path id="sh-d" d="M20 372V150a130 130 0 0 1 260 0v222a130 27 0 0 1-260 0Z"/><clipPath id="sh-c"><use href="#sh-d"/></clipPath><mask id="sh-k"><use href="#sh-d" fill="url(#sh-m)"/></mask></defs><ellipse cx="150" cy="215" rx="150" ry="200" fill="url(#sh-g)"/><g fill="none" stroke="#8ff0e2"><ellipse cx="150" cy="372" rx="130" ry="27" stroke-width="2.5" fill="#4fb3a533"/><ellipse class="spin" cx="150" cy="372" rx="112" ry="22" stroke-width="4" stroke-dasharray="34 12 6 12"/><ellipse class="spin rev" cx="150" cy="372" rx="88" ry="16" stroke-width="1.5" stroke-dasharray="3 7"/></g><g class="ring"><path d="M20 0a130 27 0 0 1 260 0" fill="none" stroke="#8ff0e2" stroke-width="2" stroke-opacity=".7"/></g></svg><div class="jump"><div class="turn"></div></div><svg class="sh front" viewBox="0 0 300 420"><use href="#sh-d" fill="url(#sh-e)" stroke="#8ff0e2" stroke-opacity=".75" stroke-width="1.5"/><g mask="url(#sh-k)"><rect class="hex" x="-60" y="-10" width="420" height="440" fill="url(#sh-h)"/></g><path d="M44 150a106 106 0 0 1 62-96" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><g clip-path="url(#sh-c)"><g class="ring"><path d="M20-64a130 27 0 0 0 260 0V0A130 27 0 0 1 20 0Z" fill="url(#sh-t)"/></g></g><g class="ring"><path d="M20 0a130 27 0 0 0 260 0" fill="none" stroke="#8ff0e2" stroke-opacity=".35" stroke-width="10"/><path d="M20 0a130 27 0 0 0 260 0" fill="none" stroke="#f1ebdf" stroke-width="3"/></g></svg></div>
+<div class="ad" aria-hidden="true"><div class="ad-in"></div><i class="ad-s"></i><i class="ad-p"></i><i class="cur"></i></div>
 <header class="top"><a href="#top" class="me-link">Sharique Nazer</a>
   <nav aria-label="Main"><a href="#work">Work</a><a href="#career">Career</a><a href="#contact">Contact</a></nav></header>
 

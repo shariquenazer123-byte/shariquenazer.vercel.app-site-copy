@@ -1,0 +1,145 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
+<script type="module">
+// Builds the 3D mini figure from the flat body parts in /assets. Used only by render.js
+import * as T from 'three'
+const A = { head:'head-JQ3Ehu3p', torso:'torso-DyE_mxkx', hip:'hip-ClS_uXet', thighA:'thighA-CY2b71hW', thighB:'thighB-NO1t19Yq', shinA:'shinA-BuV7hPjQ', shinB:'shinB-CFnwd4Mf', armA:'armA-Ct3xjSf5', armB:'armB-utOFJmiG', foreA:'foreA-DpNoJURx', foreB:'foreB-myfiLPt_' }
+// position and size of each part in the site's 200 x 360 drawing
+const P = { hip:[70.25,155.75,59.75,36], torso:[53.75,56.75,94,139], thighA:[73,165.5,30,106.5], shinA:[74.5,251.75,42.5,105], thighB:[97,165.5,30,106.5], shinB:[98.5,251.75,42.5,105], armA:[49.5,75.25,29,57], foreA:[51,121,26.25,77.25], armB:[121.75,75.25,29,57], foreB:[123,121,26.25,77.25], head:[67,-5,62.75,72.5] }
+const load = (n) => new Promise((r) => { const i = new Image; i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); r({ w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }) }; i.src = `/assets/${A[n]}.webp` })
+const src = {}; for (const n in A) src[n] = await load(n)
+const px = (s, x, y) => { x = Math.max(0, Math.min(s.w - 1, Math.round(x))); y = Math.max(0, Math.min(s.h - 1, Math.round(y))); const i = (y * s.w + x) * 4; return [s.d[i], s.d[i + 1], s.d[i + 2], s.d[i + 3]] }
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s) }
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (rnd(i, j) * (1 - u) + rnd(i + 1, j) * u) * (1 - v) + (rnd(i, j + 1) * (1 - u) + rnd(i + 1, j + 1) * u) * v }
+
+const steps = new T.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, T.RedFormat); steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true
+// Left and right edge of every row, smoothed
+function outline(s, y0, y1, smooth) {
+  let L = [], Rr = []
+  for (let y = y0; y <= y1; y++) { let a = -1, b = -1; for (let x = 0; x < s.w; x++) if (px(s, x, y)[3] > 120) { if (a < 0) a = x; b = x } if (a < 0) { a = L.at(-1) ?? s.w / 2; b = Rr.at(-1) ?? s.w / 2 } L.push(a); Rr.push(b) }
+  const f = (q) => q.map((_, i) => { let t = 0, n = 0; for (let k = -smooth; k <= smooth; k++) { const j = i + k; if (j >= 0 && j < q.length) { t += q[j]; n++ } } return t / n })
+  return [f(L), f(Rr)]
+}
+// Turn a flat part into a rounded solid. paint(phi, v, front colour) can repaint any point; phi 0 is the front
+function solid(name, o) {
+  const s = src[name], [X, Y, W, H] = P[name], y0 = o.y0 ?? 0, y1 = o.y1 ?? s.h - 1, [L, R2] = outline(s, y0, y1, o.smooth ?? 4)
+  const N = 96, M = 80, pos = [], uv = [], idx = [], cap = o.cap ?? [.06, .06], pow = o.pow ?? 1
+  for (let j = 0; j <= M; j++) {
+    const v = j / M, r = v * (L.length - 1), a = L[Math.floor(r)], b = R2[Math.floor(r)], c = (a + b) / 2
+    let e = 1; if (v < cap[0]) e = Math.sqrt(Math.max(0, 1 - (1 - v / cap[0]) ** 2)); if (v > 1 - cap[1]) e = Math.min(e, Math.sqrt(Math.max(0, 1 - (1 - (1 - v) / cap[1]) ** 2)))
+    const w = (b - a) / 2 * (o.flat ? e : Math.max(e, .02))
+    for (let i = 0; i <= N; i++) {
+      const p = (i / N - .5) * 2 * Math.PI, sn = Math.sin(p), cs = Math.cos(p), sg = (q) => Math.sign(q) * Math.abs(q) ** pow
+      let z = sg(cs) * (o.depth ? o.depth(v, cs) * s.w / 2 * e : w * (o.ratio ?? .9)), x = c + sg(sn) * w
+      if (o.bump) { const q = o.bump(p, v, x / s.w); x += sn * q * s.w; z += cs * q * s.w + (o.push ? o.push(x / s.w, v, cs) * s.w : 0) }
+      pos.push(X + x / s.w * W, -(Y + (y0 + r) / s.h * H), z / s.w * W + (o.z ?? 0)); uv.push(i / N, 1 - v)
+      if (j < M && i < N) { const k = j * (N + 1) + i; idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2) }
+    }
+  }
+  const bake = (px) => {
+  const TW = 768, TH = 512, c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'), im = g.createImageData(TW, TH)
+  for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
+    const v = j / (TH - 1), r = v * (L.length - 1), a = L[Math.floor(r)], b = R2[Math.floor(r)], p = (i / (TW - 1) - .5) * 2 * Math.PI
+    const sn = Math.sin(p), t = Math.sign(sn) * Math.abs(sn) ** pow, inset = o.inset ?? .9, sx = (a + b) / 2 + t * (b - a) / 2 * inset
+    let y = y0 + r, q = px(s, sx, y); for (let k = 0; k < 60 && q[3] < 235; k++) q = px(s, sx + (s.w / 2 - sx) * k / 90, y += y > (y0 + y1) / 2 ? -1 : 1)
+    let col = [q[0], q[1], q[2]]; if (o.paint) col = o.paint(p, v, col, s, sx, y0 + r)
+    if (o.soft) { const [rx, ry, lv] = o.soft; let n = 0, m = [0, 0, 0]; for (let yy = -ry; yy <= ry; yy += 2) for (let xx = -rx; xx <= rx; xx += 2) { const f = px(s, sx + xx, y + yy); if (f[3] > 235) { m[0] += f[0]; m[1] += f[1]; m[2] += f[2]; n++ } }
+      if (n) { m = m.map((q) => q / n); const l = m[0] * .3 + m[1] * .59 + m[2] * .11, st = 255 / lv, e = l / st, l2 = (Math.floor(e) + ss(.35, .65, e - Math.floor(e))) * st; m = m.map((q) => Math.min(255, Math.max(0, l2 + 6 + (q - l) * 1.35))); col = o.paint ? o.paint(p, v, m, s, sx, y0 + r) : m } }
+    const k = (j * TW + i) * 4; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255
+  }
+  g.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t }
+  const geo = new T.BufferGeometry; geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals()
+  const n = geo.attributes.normal; for (let j = 0; j <= M; j++) { const a = j * (N + 1), b = a + N, v = new T.Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z) }
+  const mesh = new T.Mesh(geo, new T.MeshToonMaterial({ map: bake(px), gradientMap: steps, side: T.DoubleSide })); mesh.userData.bake = bake; return mesh
+}
+const skin = [150, 98, 72]
+// back of the shirt: the plain strip of shirt at the left of the torso picture
+const shirt = (p, v) => { const m = noise(p * 13, v * 1.6) * .6 + noise(p * 34, v * 2.5) * .4, seam = Math.abs(v - .2) < .006; return seam ? [122, 122, 98] : m > .6 ? [205, 204, 178] : m > .42 ? [184, 184, 156] : [161, 161, 133] }
+const hair = (p, v) => { const a = noise(p * 7 + Math.sin(v * 4) * 1.2, v * 2.2), b = noise(p * 15 + Math.sin(v * 4) * 2.5 + 9, v * 2), m = a * .6 + b * .4; return m > .66 ? [74, 68, 70] : m > .5 ? [44, 39, 41] : [22, 19, 21] }
+const head = solid('head', { smooth: 7, cap: [.1, .1], inset: .95, rough: .75,
+  depth: (v, cs) => (v < .5 ? Math.sqrt(1 - (1 - v / .5) ** 2 * .93) : 1) * (cs > 0 ? .8 * (1 - .22 * ss(.7, 1, v)) : .66 * (1 - .62 * ss(.6, .98, v))),
+  bump: (p, v) => { const back = ss(1.25, 1.75, Math.abs(p)) * (1 - ss(.86, .94, v)); return back * (.008 + .022 * noise(p * 7, v * 3)) },
+  push: (x, v, cs) => cs > 0 ? .085 * Math.exp(-(((x - .47) / .055) ** 2) - ((v - .6) / .075) ** 2) + .035 * Math.exp(-(((x - .48) / .16) ** 2) - ((v - .88) / .08) ** 2) - .02 * Math.exp(-(((x - .32) / .07) ** 2) - ((v - .46) / .05) ** 2) - .02 * Math.exp(-(((x - .63) / .07) ** 2) - ((v - .46) / .05) ** 2) : 0,
+  paint: (p, v, c) => { const a = Math.abs(p), low = ss(.9, .915, v + .05 * noise(p * 9, 3)); const back = mix(hair(p, v), skin, low); return mix(c, back, ss(1.12, 1.42, a)) } })
+const torso = solid('torso', { smooth: 34, y1: 492, soft: [2, 8, 9], cap: [.1, .03], ratio: .6, pow: .86, inset: .97, paint: (p, v, c, s, x, y) => mix(c, shirt(p, v, s, y), ss(1.35, 1.6, Math.abs(p))) })
+const hip = solid('hip', { soft: [8, 14, 9], ratio: .68, cap: [.05, .3], y1: 105 })
+const leg = { soft: [8, 14, 9], ratio: 1.02, cap: [.08, .08], y1: 400 }
+const thighA = solid('thighA', leg), thighB = solid('thighB', leg), shin = { soft: [8, 14, 9], ratio: 1, cap: [.1, .02], y1: 362, smooth: 8 }
+const shinA = solid('shinA', shin), shinB = solid('shinB', shin)
+const sleeve = { soft: [2, 6, 9], ratio: .95, cap: [.16, .02], inset: .86 }
+const armA = solid('armA', sleeve), armB = solid('armB', sleeve)
+const hand = (watch) => ({ ratio: .8, cap: [.05, .1], inset: .85, rough: .7, depth: (v) => .62 - .1 * ss(.3, .68, v) + .08 * ss(.72, .85, v), paint: (p, v, c) => watch && Math.abs(p) > 1.35 && v > .63 && v < .73 ? [30, 29, 30] : c })
+const foreA = solid('foreA', hand(false)), foreB = solid('foreB', hand(true))
+// neck and shoes are modelled, as there is no picture of them from the front
+const mat = (c) => new T.MeshToonMaterial({ color: new T.Color(c), gradientMap: steps })
+const neck = new T.Mesh(new T.CylinderGeometry(10.5, 13, 26, 40), mat('#8a5a41')); neck.position.set(99.5, -66, 0)
+function shoe(x) {
+  const g = new T.Group, body = (w, len, h, c, y, t) => { const q = new T.SphereGeometry(1, 48, 32), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let X = a.getX(i), Y = a.getY(i), Z = a.getZ(i); const f = (k, e) => Math.sign(k) * Math.abs(k) ** e; X = f(X, .8) * w * (1 - .14 * Math.max(0, -Z)); Y = f(Y, t ? .45 : .8) * h * (t ? 1 : 1 - .42 * ss(-.1, 1, Z)); a.setXYZ(i, X, Y, f(Z, .85) * len) } q.computeVertexNormals(); const m = new T.Mesh(q, mat(c)); m.position.y = y; return m }
+  g.add(body(12.5, 23, 9, '#c9c4ba', 4, 0), body(13.6, 24.5, 3.4, '#f0ece2', -3, 1))
+  for (let i = 0; i < 3; i++) { const l = new T.Mesh(new T.CapsuleGeometry(.9, 9, 4, 8), mat('#8f8b84')); l.rotation.z = Math.PI / 2; l.position.set(0, 11.3 - i * 1.7, 5.5 + i * 4); l.rotation.y = 0; g.add(l) }
+  g.position.set(x, -349, 8); return g
+}
+const J = { thA:[88,180], shA:[88,262], thB:[112,180], shB:[112,262], arA:[61.5,83], foA:[61.5,131], arB:[138.5,83], foB:[138.5,131], hd:[100,68] }
+const joint = (k, ...m) => { const o = new T.Group, i = new T.Group, [x, y] = J[k]; o.position.set(x, -y, 0); i.position.set(-x, y, 0); i.add(...m); o.add(i); o.name = k; return o }
+const fig = new T.Group; fig.position.set(-100, 180, 0)
+fig.add(joint('thA', joint('shA', shinA, shoe(87)), thighA), joint('thB', joint('shB', shinB, shoe(112)), thighB), hip, torso, neck, joint('arA', joint('foA', foreA), armA), joint('arB', joint('foB', foreB), armB), joint('hd', head))
+// His annoyed face, made from his own picture. k is how annoyed (0 to 1), eye how far the eye roll has started, look where the eyes point
+const F = 3, HW = src.head.w, HH = src.head.h, photo = await new Promise((r) => { const i = new Image; i.onload = () => r(i); i.src = `/assets/${A.head}.webp` })
+// [x, y, width, height, move x, move y]: inner brows down and in, one brow up, mouth corners down, lips pressed up and to the side
+const PULL = [[99, 114, 15, 9, 3, 6], [137, 114, 11, 9, -3, 6], [76, 112, 14, 8, 0, 3], [163, 111, 15, 9, 0, -6], [95, 211, 13, 10, -1, 7], [152, 210, 13, 10, 1, 7], [124, 207, 15, 9, 0, -4], [124, 210, 34, 14, 3, 0]]
+function face(k, eye, look) {
+  const c = document.createElement('canvas'); c.width = HW * F; c.height = HH * F; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(photo, 0, 0, c.width, c.height)
+  const a = g.getImageData(0, 0, c.width, c.height), o = g.createImageData(c.width, c.height), W = c.width, H = c.height
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let X = x, Y = y; for (const [cx, cy, w, h, mx, my] of PULL) { const e = Math.exp(-(((x / F - cx) / w) ** 2) - ((y / F - cy) / h) ** 2) * k * F; X -= mx * e; Y -= my * e }
+    X = Math.max(0, Math.min(W - 1.01, X)); Y = Math.max(0, Math.min(H - 1.01, Y)); const i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, q = (j * W + i) * 4, d = (y * W + x) * 4
+    for (let n = 0; n < 4; n++) o.data[d + n] = (a.data[q + n] * (1 - u) + a.data[q + 4 + n] * u) * (1 - v) + (a.data[q + W * 4 + n] * (1 - u) + a.data[q + W * 4 + 4 + n] * u) * v
+  }
+  g.putImageData(o, 0, 0)
+  if (eye > .02) { g.scale(F, F); g.globalAlpha = ss(0, .5, eye)
+    for (const [cx, cy, w, skin, shade, white, tilt] of [[82, 135, 21, '#93644c', '#4b2d22', '#e6dacd', -.05], [156, 134, 21, '#d8a083', '#6b3b2a', '#fffaf2', .05]]) {
+      g.save(); g.translate(cx, cy); g.rotate(tilt)
+      g.filter = 'blur(6px)'; g.fillStyle = skin; g.beginPath(); g.ellipse(0, -1, w + 2, 12, 0, 0, 7); g.fill(); g.filter = 'none'
+      const top = -8.5, low = 9, path = () => { g.beginPath(); g.moveTo(-w, 2); g.bezierCurveTo(-w * .55, top * 1.25, w * .55, top * 1.25, w, 2); g.bezierCurveTo(w * .5, low * 1.25, -w * .5, low * 1.25, -w, 2); g.closePath() }
+      g.save(); path(); g.clip(); g.fillStyle = white; g.fillRect(-w, -14, w * 2, 30)
+      const ix = look[0] * 9, iy = -look[1] * 9; g.fillStyle = '#2e1a11'; g.beginPath(); g.arc(ix, iy, 7.6, 0, 7); g.fill(); g.fillStyle = '#070505'; g.beginPath(); g.arc(ix, iy, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ix + 2.6, iy + 1.6, 1.7, 0, 7); g.fill()
+      // heavy upper lid and its shadow on the eye
+      g.fillStyle = 'rgba(40,22,16,.35)'; g.beginPath(); g.ellipse(0, -11, w * 1.1, 9, 0, 0, 7); g.fill(); g.fillStyle = skin; g.beginPath(); g.ellipse(0, -12.5, w * 1.15, 8, 0, 0, 7); g.fill(); g.restore()
+      g.lineCap = 'round'; g.strokeStyle = '#1c100c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-w, 2); g.quadraticCurveTo(-w * .62, -4.4, 0, -4.7); g.quadraticCurveTo(w * .62, -4.4, w, 2); g.stroke()
+      g.strokeStyle = shade; g.lineWidth = 1.3; g.globalAlpha *= .75; g.beginPath(); g.moveTo(-w * .85, -6); g.quadraticCurveTo(0, -14.5, w * .85, -6); g.stroke(); g.beginPath(); g.moveTo(-w * .8, 7); g.quadraticCurveTo(0, 14, w * .8, 7); g.stroke(); g.restore()
+    } }
+  const d = g.getImageData(0, 0, W, H), s = { w: W, h: H, d: d.data }; return (_, x, y) => px(s, x * F, y * F)
+}
+const calm = head.material.map, express = (k, eye, look) => { if (head.material.map !== calm) head.material.map.dispose(); head.material.map = k > .02 || eye > .02 ? head.userData.bake(face(k, eye, look)) : calm }
+fig.getObjectByName('hd').scale.setScalar(1.38)
+// outlines: a slightly larger dark copy of every shape, seen from inside
+const lines = []; fig.traverse((m) => { if (m.isMesh) lines.push(m) })
+for (const m of lines) { const o = new T.Mesh(m.geometry, new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normalize(normal)*1.15,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(.045,.05,.055,1.);}' })); if (m.geometry.type.startsWith('Buffer') || m.geometry.type.startsWith('Cyl')) m.add(o) }
+const world = new T.Group, scene = new T.Scene; world.add(fig); scene.add(world)
+scene.add(new T.HemisphereLight('#fff6ea', '#c9b3a6', 1.75)); const key = new T.DirectionalLight('#fff', 1.75); key.position.set(-90, 260, 460); scene.add(key);
+const cam = new T.PerspectiveCamera(20, 1, 10, 4000)
+const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); document.body.append(gl.domElement)
+// pose values are [swing forward, swing sideways] in degrees
+window.POSES = {
+  stand: { thA: [0, 2], thB: [0, -2], arA: [4, 15], foA: [-10, -6], arB: [4, -15], foB: [-10, 6] },
+  crouch: { y: -34, body: [16, 0], thA: [-72, 8], shA: [98, 0], thB: [-72, -8], shB: [98, 0], arA: [48, 22], foA: [-24, 0], arB: [48, -22], foB: [-24, 0], hd: [-16, 0] },
+  leap: { body: [-6, 0], thA: [-58, 14], shA: [88, 0], thB: [26, -16], shB: [46, 0], arA: [-30, 138], foA: [-18, 14], arB: [-30, -138], foB: [-18, -14], hd: [-8, 0] } }
+// The gag, for t from 0 to 1: he turns round, checks his watch, then rolls his eyes with his head still
+const key3 = (t, ...k) => { let i = 1; while (i < k.length - 1 && t > k[i][0]) i++; const [a, u] = k[i - 1], [b, v] = k[i], s = ss(a, b, t); return u + (v - u) * s }
+window.gag = (t) => {
+  const watch = key3(t, [0, 0], [.2, 0], [.44, 1], [.68, 1], [.9, 0], [1, 0]), up = key3(t, [0, 0], [.64, 0], [.73, 1], [.9, 1], [1, 0]), roll = key3(t, [.68, 0], [.93, 1]), tap = t > .46 && t < .7 ? Math.max(0, Math.sin((t - .46) * Math.PI * 2 / .08)) : 0
+  const a = Math.PI * (1.08 - 1.16 * roll)
+  return { yaw: key3(t, [0, 0], [.54, 368], [.72, 360], [1, 360]), cross: Math.max(up, .5 * watch), eye: up, look: [Math.cos(a) * .85, .06 + Math.sin(Math.max(0, Math.min(Math.PI, a))) * .36], pose: {
+    thA: [0, 2], thB: [-5 * tap, -3], shB: [0, 0], arA: [4 - 8 * up, 15 + 7 * up], foA: [-10 - 40 * up, -6],
+    arB: [4 - 46 * watch, -15 + 5 * watch, -62 * watch], foB: [-10 - 92 * watch, 6 - 6 * watch], hd: [25 * watch * (1 - up), 0, 14 * watch * (1 - up)] } }
+}
+window.shot = (what, yaw, w, h) => {
+  const G = typeof what === 'number' ? gag(what) : { pose: POSES[what], yaw, cross: 0, eye: 0, look: [0, 0] }, q = G.pose, r = Math.PI / 180
+  fig.traverse((o) => { if (J[o.name]) { const [a, b, c = 0] = q[o.name] || [0, 0]; o.rotation.set(a * r, c * r, -b * r, 'ZXY') } })
+  express(G.cross, G.eye, G.look)
+  world.rotation.set((q.body?.[0] || 0) * r, G.yaw * r, 0, 'YXZ'); world.position.y = (q.y || 0) - 12
+  gl.setSize(w, h); cam.aspect = w / h; cam.position.set(0, 40, 1225); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix(); gl.render(scene, cam); return gl.domElement.toDataURL('image/png')
+}
+window.ready = true
+</script>

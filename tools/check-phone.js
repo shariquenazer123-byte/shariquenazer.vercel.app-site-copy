@@ -25,7 +25,9 @@ const sizes = { 'phone-390': [390, 844], 'small-320': [320, 640], 'still-390': [
     const p = await c.newPage(), fail = m => { bad++; console.log(`FAIL ${n}: ${m}`) }
     p.on('pageerror', e => fail(e.message))
     p.on('response', r => r.status() >= 400 && fail(`${r.status()} ${r.url()}`))
-    await p.goto(url); await p.waitForTimeout(7000) // opening animation
+    await p.goto(url); // Wait for the opening to finish
+    await p.waitForFunction(() => !document.documentElement.classList.contains('opening'), null, { timeout: 20000 }).catch(() => fail('the opening never finished'))
+    await p.waitForTimeout(500)
     let i = 0
     for (let y = 0; y < await p.evaluate(() => document.documentElement.scrollHeight); y += height * 0.8) {
       await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(600)
