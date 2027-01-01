@@ -1,18 +1,56 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0">
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>
 <script type="module">
-// Builds the 3D mini figure from the flat body parts in /assets. Used only by render.js
+// Builds the 3D mini figure from the site's own photo, img/sharique-1160.webp. Used only by render.js
 import * as T from 'three'
 import { RoomEnvironment } from '/three/examples/jsm/environments/RoomEnvironment.js'
-const A = { head:'head-JQ3Ehu3p', torso:'torso-DyE_mxkx', hip:'hip-ClS_uXet', thighA:'thighA-CY2b71hW', thighB:'thighB-NO1t19Yq', shinA:'shinA-BuV7hPjQ', shinB:'shinB-CFnwd4Mf', armA:'armA-Ct3xjSf5', armB:'armB-utOFJmiG', foreA:'foreA-DpNoJURx', foreB:'foreB-myfiLPt_' }
-// position and size of each part in the site's 200 x 360 drawing
-const P = { hip:[70.25,155.75,59.75,36], torso:[53.75,56.75,94,139], thighA:[73,165.5,30,106.5], shinA:[74.5,251.75,42.5,105], thighB:[97,165.5,30,106.5], shinB:[98.5,251.75,42.5,105], armA:[49.5,75.25,29,57], foreA:[51,121,26.25,77.25], armB:[121.75,75.25,29,57], foreB:[123,121,26.25,77.25], head:[67,-5,62.75,72.5] }
-const load = (n) => new Promise((r) => { const i = new Image; i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); r({ w: i.width, h: i.height, d: g.getImageData(0, 0, i.width, i.height).data }) }; i.src = `/assets/${A[n]}.webp` })
-const src = {}; for (const n in A) src[n] = await load(n)
 const px = (s, x, y) => { x = Math.max(0, Math.min(s.w - 1, Math.round(x))); y = Math.max(0, Math.min(s.h - 1, Math.round(y))); const i = (y * s.w + x) * 4; return [s.d[i], s.d[i + 1], s.d[i + 2], s.d[i + 3]] }
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
 const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return s - Math.floor(s) }
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (rnd(i, j) * (1 - u) + rnd(i + 1, j) * u) * (1 - v) + (rnd(i, j + 1) * (1 - u) + rnd(i + 1, j + 1) * u) * v }
+const tri = (q) => Math.abs(((q % 2) + 2) % 2 - 1)
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })] }, data = (c, g) => ({ w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data })
+const img = await new Promise((r) => { const i = new Image; i.onload = () => r(i); i.src = '/img/sharique-1160.webp' }), [pc, pg] = canvas(img.width, img.height); pg.drawImage(img, 0, 0); const photo = data(pc, pg)
+// Everything uses one scale, so the proportions are his: the figure is 350 units tall, in a 200 x 360 drawing
+const U = .144, ux = (x) => 100 + (x - 430) * U, uy = (y) => 6 + (y - 55) * U
+const src = {}, P = {}
+
+// Head: cut along the jaw
+{ const [c, g] = canvas(302, 342); g.beginPath(); [[270, 50], [585, 50], [585, 300], [543, 340], [524, 352], [500, 372], [465, 391], [425, 397], [395, 389], [365, 366], [350, 351], [318, 315], [270, 260]].forEach(([x, y]) => g.lineTo(x - 275, y - 55)); g.clip(); g.drawImage(img, -275, -55); src.head = data(c, g); P.head = [ux(275), uy(55), 302 * U, 342 * U] }
+
+// Torso with the neck: edges drawn by hand, as the arms and the hand in the pocket overlap it
+src.torso = photo; P.torso = [ux(0), uy(0), 1160 * U, 1320 * U]
+const at = (pts, y) => { let i = 1; while (i < pts.length - 1 && y > pts[i][0]) i++; const [a, u] = pts[i - 1], [b, v] = pts[i], s = Math.max(0, Math.min(1, (y - a) / (b - a))); return u + (v - u) * s }
+const LEFT = [[362, 346], [385, 318], [410, 258], [440, 205], [475, 172], [540, 172], [700, 184], [900, 180], [1165, 168]], RIGHT = [[362, 528], [385, 575], [410, 628], [440, 680], [475, 718], [540, 720], [700, 712], [900, 714], [1165, 738]]
+const edges = (y0, y1) => { const f = (q) => { const o = []; for (let y = y0; y <= y1; y++) { let s = 0; for (let k = -14; k <= 14; k++) s += at(q, y + k); o.push(s / 29) } return o }; return [f(LEFT), f(RIGHT)] }
+const cloth = (p, v) => { const q = p / Math.PI * 4.6 + 40, n = Math.floor(q), c = px(photo, 582 + tri(q) * 108, 520 + (v * 510 + rnd(n, 1) * 90)), f = .86 + .24 * noise(p * 5 + 3, v * 2.2); return [c[0] * f, c[1] * f, c[2] * f] }
+// bottom left of the shirt is hidden by his hand, so it borrows the matching bit of the other side
+const front = (c, x, y) => { const k = ss(925, 985, y) * (1 - ss(272, 292, x)), k2 = ss(560, 640, y) * (1 - ss(188, 200, x)); let o = c; if (k2 > 0) o = mix(o, px(photo, 735 - (x - 168) * .9, y - 20).slice(0, 3), k2); return k > 0 ? mix(o, px(photo, 722 - (x - 180), y - 12).slice(0, 3), k) : o }
+
+// Arm: the one with the watch, straightened. The other arm is its mirror image, without the watch
+const PATH = [[716, 462], [862, 772], [1040, 985], [1092, 1172]], LEN = PATH.slice(1).map((p, i) => Math.hypot(p[0] - PATH[i][0], p[1] - PATH[i][1])), TOTAL = LEN[0] + LEN[1] + LEN[2]
+const along = (s) => { let i = 0; while (i < 2 && s > LEN[i]) s -= LEN[i++]; const a = PATH[i], b = PATH[i + 1], t = s / LEN[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] }
+const dir = (s) => { const a = along(Math.max(0, s - 55)), b = along(Math.min(TOTAL, s + 55)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+for (const k of ['A', 'B']) {
+  const W = 230, H = Math.round(TOTAL), [c, g] = canvas(W, H), o = g.createImageData(W, H)
+  for (let y = 0; y < H; y++) { const [dx, dy] = dir(y)
+    for (let x = 0; x < W; x++) { const u = (k === 'A' ? W - 1 - x : x) - W / 2; let yy = y, fix = k === 'A' ? ss(560, 578, y) * (1 - ss(672, 692, y)) : 0
+      const get = (yy, u) => { const [cx, cy] = along(yy), [ex, ey] = dir(yy); return px(photo, cx + ey * u, cy - ex * u) }
+      let q = get(y, u); if (fix > 0) { const s = get(470 + (y - 560) * .42, u * 1.25); q = mix(q, s, fix) }
+      const lim = y < 60 ? 84 : 100, e = (y * W + x) * 4; if (u < -lim || u > 104 || (y < 330 && u < -92)) q[3] = 0
+      o.data[e] = q[0]; o.data[e + 1] = q[1]; o.data[e + 2] = q[2]; o.data[e + 3] = q[3] } }
+  g.putImageData(o, 0, 0); src['arm' + k] = data(c, g); const X = k === 'A' ? 64.5 : 136.5; P['arm' + k] = [X - W * U / 2, 65, W * U, H * U * 1.1]
+}
+
+// Legs: his jeans, from the two clear patches of denim in the photo
+// the soft copy evens out the creases in the photo, so they don't repeat as blotches
+const [sc, sg] = canvas(img.width, img.height); sg.filter = 'blur(16px)'; sg.drawImage(img, 0, 0); const soft = data(sc, sg)
+const even = (x, y) => { const a = px(photo, x, y), b = px(soft, x, y); return a.map((q, i) => q + ([108, 124, 147, 0][i] - b[i]) * .85) }
+const denim = (p, v, side = 0) => { const a = even(300 + tri(p * 1.9 + side) * 86, 1215 + tri(v * 7.3) * 90), b = even(490 + tri(p * 1.7 + .4) * 52, 1215 + tri(v * 6.1 + .3) * 90), n = ss(.35, .65, noise(p * 2.2 + side, v * 6)), c = mix(a, b, n)
+  const fold = .93 + .13 * noise(p * 2.4 + side * 3, v * 9 + Math.sin(p * 2) * .8) + .08 * noise(p * 6, v * 30) * ss(.35, .5, v) * (1 - ss(.55, .7, v)) + .1 * noise(p * 5, v * 42) * ss(.86, .95, v), seam = Math.abs(Math.abs(p) - 1.57) < .035 ? .8 : 1; return [c[0] * fold * seam, c[1] * fold * seam, c[2] * fold * seam] }
+const LEGW = [[0, 15.9], [.12, 15.9], [.3, 14.8], [.5, 13], [.56, 12.8], [.75, 12.2], [.95, 12.3], [1, 12.6]]
+for (const [k, x] of [['A', 83.5], ['B', 114.5]]) { src['leg' + k] = { w: 320, h: 1700, d: new Uint8ClampedArray(4) }; P['leg' + k] = [x - 16, 164, 32, 176] }
+src.hip = { w: 800, h: 360, d: new Uint8ClampedArray(4) }; P.hip = [59, 152, 80, 36]
 
 // Left and right edge of every row, smoothed
 function outline(s, y0, y1, smooth) {
@@ -23,7 +61,7 @@ function outline(s, y0, y1, smooth) {
 }
 // Turn a flat part into a rounded solid. paint(phi, v, front colour) can repaint any point; phi 0 is the front
 function solid(name, o) {
-  const s = src[name], [X, Y, W, H] = P[name], y0 = o.y0 ?? 0, y1 = o.y1 ?? s.h - 1, [L, R2] = outline(s, y0, y1, o.smooth ?? 4)
+  const s = src[name], [X, Y, W, H] = P[name], y0 = o.y0 ?? 0, y1 = o.y1 ?? s.h - 1, [L, R2] = o.edges ? o.edges(y0, y1) : outline(s, y0, y1, o.smooth ?? 4)
   const N = 96, M = 80, pos = [], uv = [], idx = [], cap = o.cap ?? [.06, .06], pow = o.pow ?? 1
   for (let j = 0; j <= M; j++) {
     const v = j / M, r = v * (L.length - 1), a = L[Math.floor(r)], b = R2[Math.floor(r)], c = (a + b) / 2
@@ -38,7 +76,7 @@ function solid(name, o) {
     }
   }
   const bake = (px) => {
-  const TW = o.fine ? 1200 : 768, TH = o.fine ? 800 : 512, c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'), im = g.createImageData(TW, TH)
+  const TW = o.fine ? 1600 : 1024, TH = o.fine ? 900 : 900, c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d'), im = g.createImageData(TW, TH)
   for (let j = 0; j < TH; j++) for (let i = 0; i < TW; i++) {
     const v = j / (TH - 1), r = v * (L.length - 1), a = L[Math.floor(r)], b = R2[Math.floor(r)], p = (i / (TW - 1) - .5) * 2 * Math.PI
     const sn = Math.sin(p), t = Math.sign(sn) * Math.abs(sn) ** pow, inset = o.inset ?? .9, sx = (a + b) / 2 + t * (b - a) / 2 * inset
@@ -53,101 +91,88 @@ function solid(name, o) {
   if (o.cloth) { mesh.material.bumpMap = mesh.material.map; mesh.material.bumpScale = o.cloth }
   void (0); mesh.userData.bake = bake; return mesh
 }
-const skin = [150, 98, 72]
-// back of the shirt: the plain strip of shirt at the left of the torso picture
-const shirt = (p, v) => { const n = noise(p * 90, v * 9) * .4 + noise(p * 38, v * 5) * .35 + noise(p * 9, v * 1.3) * .25, s = Math.abs(v - .2) < .004 ? .8 : 1, q = (.76 + .44 * n) * s; return [184 * q, 180 * q, 154 * q] }
-const hair = (p, v) => { const w = Math.sin(v * 5 + noise(p * 2, 1) * 3) * .09, a = noise((p + w) * 70, v * 3), b = noise((p + w) * 24 + 9, v * 2.4), c = noise((p + w) * 6, v * 2), n = a * .35 + b * .35 + c * .3; return [14 + n * n * 66, 12 + n * n * 58, 12 + n * n * 56] }
-const head = solid('head', { fine: 1, smooth: 7, cap: [.1, .1], inset: .95, rough: .75,
-  depth: (v, cs) => (v < .5 ? Math.sqrt(1 - (1 - v / .5) ** 2 * .93) : 1) * (cs > 0 ? .8 * (1 - .22 * ss(.7, 1, v)) : .66 * (1 - .62 * ss(.6, .98, v))),
-  bump: (p, v) => { const back = ss(1.25, 1.75, Math.abs(p)) * (1 - ss(.82, .9, v)); return back * (.008 + .022 * noise(p * 7, v * 3)) },
-  push: (x, v, cs) => cs > 0 ? .085 * Math.exp(-(((x - .47) / .055) ** 2) - ((v - .6) / .075) ** 2) + .035 * Math.exp(-(((x - .48) / .16) ** 2) - ((v - .88) / .08) ** 2) - .02 * Math.exp(-(((x - .32) / .07) ** 2) - ((v - .46) / .05) ** 2) - .02 * Math.exp(-(((x - .63) / .07) ** 2) - ((v - .46) / .05) ** 2) : 0,
-  paint: (p, v, c) => { const a = Math.abs(p), low = ss(.86, .88, v + .05 * noise(p * 9, 3)); const back = mix(hair(p, v), skin, low); return mix(c, back, ss(1.12, 1.42, a)) } })
-const torso = solid('torso', { smooth: 34, y1: 492, cloth: 1.2, cap: [.1, .03], ratio: .6, pow: .86, inset: .97, paint: (p, v, c, s, x, y) => mix(y < 44 && x > 134 && x < 241 && c[0] + c[1] + c[2] < 330 ? px(s, 150 + (x - 134) * .7, 50 + y * .1).slice(0, 3).map((q) => q * (.72 + y * .006)) : c, shirt(p, v, s, y), ss(1.35, 1.6, Math.abs(p))) })
-const hip = solid('hip', { ratio: .68, cap: [.05, .3], y1: 105 })
-// Each leg is one piece that bends at the knee, drawn from the thigh and shin pictures together
-for (const k of ['A', 'B']) {
-  const t = P['thigh' + k], s = P['shin' + k], c = document.createElement('canvas'); c.width = 46 * 4; c.height = 178 * 4; const g = c.getContext('2d', { willReadFrequently: true })
-  for (const [n, q] of [['shin' + k, s], ['thigh' + k, t]]) { const i = await new Promise((r) => { const i = new Image; i.onload = () => r(i); i.src = `/assets/${A[n]}.webp` }); g.drawImage(i, (q[0] - t[0]) * 4, (q[1] - t[1]) * 4, q[2] * 4, q[3] * 4) }
-  src['leg' + k] = { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; P['leg' + k] = [t[0], t[1], 46, 178]
+
+const hair = (p, v) => { p = Math.abs(p); const w = Math.sin(v * 5 + noise(p * 2, 1) * 3) * .09, a = noise((p + w) * 74, v * 3), b = noise((p + w) * 26 + 9, v * 2.4), c = noise((p + w) * 6, v * 2), n = a * .35 + b * .35 + c * .3; return [15 + n * n * 62, 14 + n * n * 58, 15 + n * n * 58] }
+const nape = (p, v) => { const c = px(photo, 385 + tri(p * 1.3) * 95, 408 + (v * 130) % 20); return [c[0] * .82, c[1] * .8, c[2] * .8] }
+// The head follows the hair at the top and his face and jaw below it; ears and loose hair are added on top
+const bump2 = (x, v, a, b, sa, sb) => Math.exp(-(((x - a) / sa) ** 2) - ((v - b) / sb) ** 2)
+const SIDE = [[0, 110, 192], [8, 72, 226], [24, 42, 252], [60, 14, 282], [120, 6, 294], [150, 14, 286], [185, 36, 264], [215, 46, 258], [250, 52, 255], [285, 68, 246], [312, 92, 226], [330, 116, 196], [341, 130, 174]]
+const faceEdge = (k) => (y) => at(SIDE.map((r) => [r[0], r[k]]), y)
+const hairline = (q) => at([[.9, 0], [1.02, .36], [1.18, .48], [1.45, .5], [1.7, .6], [2, .73], [3.2, .77]], q)
+const cheek = (p, v) => { const s = Math.sign(p) || 1, y = 55 + v * 341, c = px(soft, s < 0 ? 346 + 30 * ss(.75, .95, v) : 512 - 36 * ss(.75, .95, v), y).slice(0, 3); return mix(c, nape(p, v), ss(1.5, 2.1, Math.abs(p))) }
+const head = solid('head', { fine: 1, edges: (a, b) => { const f = (k) => { const o = []; for (let y = a; y <= b; y++) { let s = 0; for (let d = -9; d <= 9; d++) s += faceEdge(k)(Math.max(0, Math.min(341, y + d))); o.push(s / 19) } return o }; return [f(1), f(2)] }, cap: [.1, .07], inset: .97, rough: .66,
+  depth: (v, cs) => (v < .5 ? Math.sqrt(1 - (1 - v / .5) ** 2 * .93) : 1) * (cs > 0 ? .9 * (1 - .1 * ss(.75, 1, v)) : 1.02 * (1 - .42 * ss(.58, .92, v))),
+  bump: () => 0,
+  push: (x, v, cs) => cs > 0 ? .078 * bump2(x, v, .464, .612, .048, .045) + .045 * bump2(x, v, .464, .52, .04, .09) + .01 * bump2(x, v, .464, .4, .2, .04) - .013 * bump2(x, v, .32, .475, .075, .045) - .013 * bump2(x, v, .61, .47, .075, .045)
+    + .02 * bump2(x, v, .5, .7, .1, .03) + .016 * bump2(x, v, .5, .745, .07, .018) - .014 * bump2(x, v, .5, .8, .1, .025) + .045 * bump2(x, v, .49, .9, .13, .05) + .012 * bump2(x, v, .25, .58, .09, .06) + .012 * bump2(x, v, .7, .58, .09, .06) : 0,
+  paint: (p, v, c) => { const q = Math.abs(p), n = .05 * (noise(p * 30, v * 6) - .5), skin = mix(c, cheek(p, v), ss(.98, 1.22, q)), h = hairline(q + n) ; return mix(skin, hair(p, v).map((k) => k * .6), q < .9 ? 0 : ss(.93, 1.05, q + n) * (1 - ss(h - .03, h + .02, v + n))) } })
+// Loose hair: strands in small locks, combed back from the face, over the tops of the ears and down to the collar
+function strands(mesh) {
+  const N = 96, M = 80, P0 = mesh.geometry.attributes.position, C = new T.Vector3(100, -26, 0), pos = [], nor = [], col = [], idx = []
+  const on = (p, v) => { const i = ((p / Math.PI + 1) / 2 * N + N) % N, j = Math.max(0, Math.min(M, v * M)), a = Math.floor(i), b = Math.floor(j), g = (x, y) => new T.Vector3().fromBufferAttribute(P0, Math.min(M, y) * (N + 1) + Math.min(N, x)); return g(a, b).lerp(g(a + 1, b), i - a).lerp(g(a, b + 1).lerp(g(a + 1, b + 1), i - a), j - b) }
+  let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  for (let l = 0; l < 900; l++) {
+    const side = R() < .5 ? -1 : 1, q0 = 1 + R() * 2.14, v0 = .015 + R() ** .8 * Math.max(.08, hairline(q0) - .1), len = .24 + R() * .26, ph = R() * 6.3, wav = .03 + R() * .05, lift = .5 + R() * 1.3, back = .55 * (1 - ss(1.2, 2.9, q0)), tone = .55 + R() * .9
+    for (let k = 0; k < 13; k++) {
+      const a = (R() - .5) * .15, b = (R() - .5) * .05, w = .16 + R() * .2, tn = tone * (.7 + R() * .6), base = pos.length / 3, n = 9; let out = 0
+      for (let s = 0; s <= n; s++) {
+        const u = s / n, q = Math.min(3.14, q0 + back * u + (a * (1 - .6 * u)) + wav * Math.sin(u * 5 + ph)), lim = hairline(q) + .05, v = Math.min(v0 + b + len * u, lim + .03 * u), f = on(side * q, Math.max(0, v)), d = f.clone().sub(C); d.y *= .9 - .6 * ss(.05, .4, v); const rr = Math.hypot(d.x, d.z); out = Math.max(out * (v > .45 ? .955 : .985), rr)
+        d.normalize(); const e = f.clone().addScaledVector(d, (out - rr) * .7 * ss(.1, .4, v) + .1 + (lift * Math.sin(Math.PI * Math.min(1, u * 1.1)) * .6 + k * .05) * (.35 + .65 * ss(1, 1.9, q))), th = w * (1 - .75 * u), tx = new T.Vector3(-d.z, 0, d.x).normalize()
+        const nn = d.clone().addScaledVector(tx, (k % 5 - 2) * .22).normalize(), c = tn * (.014 + .008 * Math.sin(u * 4 + ph))
+        for (const m of [-1, 1]) { pos.push(e.x + tx.x * th * m, e.y, e.z + tx.z * th * m); nor.push(nn.x, nn.y, nn.z); col.push(c, c * .9, c * .86) }
+        if (s < n) { const z = base + s * 2; idx.push(z, z + 1, z + 2, z + 2, z + 1, z + 3) }
+      }
+    }
+  }
+  const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx)
+  return new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, envMapIntensity: .5, side: T.DoubleSide }))
 }
-const legs = ['A', 'B'].map((k) => { const m = solid('leg' + k, { cloth: 1, ratio: 1, cap: [.05, .01], y1: 700, smooth: 26 }); m.userData.base = m.geometry.attributes.position.clone(); return m })
-const bend = (m, deg, side, kx) => { const b = m.userData.base, p = m.geometry.attributes.position, r = Math.PI / 180, z = -262; for (let i = 0; i < b.count; i++) { const y = b.getY(i), w = 1 - ss(z - 16, z + 16, y), c = Math.cos(deg * r * w), s = Math.sin(deg * r * w), dy = y - z, dz = b.getZ(i); p.setXYZ(i, b.getX(i), z + dy * c - dz * s, dy * s + dz * c) } p.needsUpdate = true; m.geometry.computeVertexNormals() }
-const sleeve = { cloth: 1.2, ratio: .95, cap: [.16, .02], inset: .86 }
-const armA = solid('armA', sleeve), armB = solid('armB', sleeve)
-const hand = (watch) => ({ ratio: .8, cap: [.05, .1], inset: .85, rough: .7, depth: (v) => .62 - .1 * ss(.3, .68, v) + .08 * ss(.72, .85, v), paint: (p, v, c) => watch && Math.abs(p) > 1.35 && v > .63 && v < .73 ? [30, 29, 30] : c })
-const foreA = solid('foreA', hand(false)), foreB = solid('foreB', hand(true))
-// neck and shoes are modelled, as there is no picture of them from the front
+const ear = (s) => { const q = new T.SphereGeometry(1, 48, 40), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const r = Math.hypot(y, z), o = x > 0 ? -1.15 * Math.exp(-(((r - .42) / .24) ** 2)) * (z > -.55 ? 1 : .6) + .35 * Math.exp(-((r - .78) ** 2) / .02) : 0; const w = 1 - .32 * ss(.1, -1, y); a.setXYZ(i, s * (x * 1.1 + o * .75 - z * .9), y * 5.3 - z * .6, z * 3.1 * w) } q.computeVertexNormals(); const c = px(soft, 437, 250), m = new T.Mesh(q, new T.MeshStandardMaterial({ color: new T.Color().setRGB(c[0] / 255 * .9, c[1] / 255 * .82, c[2] / 255 * .8, T.SRGBColorSpace), roughness: .65, side: T.DoubleSide })); m.position.set(s < 0 ? 83 : 116.2, -37, -.5); return m }
+head.material.envMapIntensity = .6; const hairMesh = strands(head), ears = [ear(-1), ear(1)]
+const torso = solid('torso', { fine: 1, edges, y0: 362, y1: 1165, cap: [.02, .012], pow: .9, inset: .985, cloth: 1.2, depth: (v, cs) => (cs > 0 ? .2 + .018 * Math.exp(-(((v - .3) / .14) ** 2)) + .022 * ss(.45, .8, v) : .205 + .02 * Math.exp(-(((v - .25) / .16) ** 2)) - .012 * Math.exp(-(((v - .62) / .14) ** 2))) * (.5 + .5 * ss(0, .17, v)), paint: (p, v, c, s, x, y) => mix(front(c, x, y), cloth(p, v), ss(1.3, 1.5, Math.abs(p))) })
+const hip = solid('hip', { edges: (a, b) => { const l = [], r = []; for (let y = a; y <= b; y++) { const w = 328 * (1 - .05 * ss(200, 360, y)); l.push(400 - w); r.push(400 + w) } return [l, r] }, ratio: .48, cap: [.05, .3], cloth: 1, paint: (p, v) => denim(p, v * .2, 5) })
+const limb = (m, joint) => { m.userData.base = m.geometry.attributes.position.clone(); m.userData.joint = joint; return m }
+const legs = ['A', 'B'].map((k, i) => limb(solid('leg' + k, { cloth: 1.1, ratio: 1.02, cap: [.05, .008], edges: (a, b) => { const l = [], r = []; for (let y = a; y <= b; y++) { const v = y / b, w = (at(LEGW, v) + .5 * (noise(v * 26 + i * 9, 1) - .5) * ss(.8, 1, v)) * 10; l.push(160 - w); r.push(160 + w) } return [l, r] }, paint: (p, v) => denim(p, v, i * 2.3) }), [-257, 15]))
+const arms = ['A', 'B'].map((k) => limb(solid('arm' + k, { fine: 1, ratio: .86, cap: [.1, .05], inset: .9, smooth: 3, cloth: .3, depth: (v) => at([[0, .6], [.38, .72], [.43, .5], [.6, .42], [.76, .34], [.9, .42], [1, .36]], v) }), [-65 - LEN[0] * U * 1.1, 8]))
+// bends a limb smoothly at the knee or elbow
+const bend = (m, deg) => { const b = m.userData.base, p = m.geometry.attributes.position, [z, soft] = m.userData.joint, r = Math.PI / 180; for (let i = 0; i < b.count; i++) { const y = b.getY(i), w = 1 - ss(z - soft, z + soft, y), c = Math.cos(deg * r * w), s = Math.sin(deg * r * w), dy = y - z, dz = b.getZ(i); p.setXYZ(i, b.getX(i), z + dy * c - dz * s, dy * s + dz * c) } p.needsUpdate = true; m.geometry.computeVertexNormals() }
 const mat = (c) => new T.MeshStandardMaterial({ color: new T.Color(c), roughness: .8 })
-const neck = new T.Mesh(new T.CylinderGeometry(10.5, 13, 26, 40), mat('#6e4532')); neck.position.set(99.5, -66, 0)
+const neckMap = solid('torso', { y0: 380, y1: 450, edges: (a, b) => { const l = [], r = []; for (let y = a; y <= b; y++) { l.push(358); r.push(514) } return [l, r] }, cap: [0, 0], depth: () => .1, paint: (p, v, c) => mix(px(photo, 436 + Math.sin(p) * 62, 402 + v * 34).slice(0, 3), nape(p, v), ss(1.1, 1.6, Math.abs(p))) }); neckMap.position.set(0, 4, -1.5)
 function shoe(x) {
   const g = new T.Group, body = (w, len, h, c, y, t) => { const q = new T.SphereGeometry(1, 48, 32), a = q.attributes.position; for (let i = 0; i < a.count; i++) { let X = a.getX(i), Y = a.getY(i), Z = a.getZ(i); const f = (k, e) => Math.sign(k) * Math.abs(k) ** e; X = f(X, .8) * w * (1 - .14 * Math.max(0, -Z)); Y = f(Y, t ? .45 : .8) * h * (t ? 1 : 1 - .42 * ss(-.1, 1, Z)); a.setXYZ(i, X, Y, f(Z, .85) * len) } q.computeVertexNormals(); const m = new T.Mesh(q, mat(c)); m.position.y = y; return m }
-  g.add(body(12.5, 23, 9, '#c9c4ba', 4, 0), body(13.6, 24.5, 3.4, '#f0ece2', -3, 1))
-  for (let i = 0; i < 3; i++) { const l = new T.Mesh(new T.CapsuleGeometry(.9, 9, 4, 8), mat('#8f8b84')); l.rotation.z = Math.PI / 2; l.position.set(0, 11.3 - i * 1.7, 5.5 + i * 4); l.rotation.y = 0; g.add(l) }
+  g.add(body(10.2, 21, 8.5, '#b9b2a6', 3.5, 0), body(10.9, 22, 2.6, '#dcd7cc', -3.4, 1))
+  for (let i = 0; i < 3; i++) { const l = new T.Mesh(new T.CapsuleGeometry(.55, 7, 4, 8), mat('#8f8b84')); l.rotation.z = Math.PI / 2; l.position.set(0, 10.7 - i * 1.6, 5.5 + i * 4); l.rotation.y = 0; g.add(l) }
   g.position.set(x, -349, 8); return g
 }
-const J = { thA:[88,180], shA:[88,262], thB:[112,180], shB:[112,262], arA:[61.5,83], foA:[61.5,131], arB:[138.5,83], foB:[138.5,131], hd:[100,68] }
+const collar = (() => { const pos = [], uv = [], idx = [], n = 60, rows = [[0, 12.4, 11.6, 0], [3.2, 13.1, 12.6, 0], [4.2, 14.2, 13.8, 0], [3, 15.6, 15.2, 0], [-2.5, 17.8, 17, 0]]
+  for (const [j, [y, a, b]] of rows.entries()) for (let i = 0; i <= n; i++) { const p = 1.2 + (2 * Math.PI - 2.4) * i / n, k = ss(0, .2, Math.min(i, n - i) / n); pos.push(100.8 + Math.sin(p) * (a + (1 - k) * .4), -55.5 + y * (.45 + .55 * k), Math.cos(p) * b * .92 - 1); uv.push(i / n * .9, 1 - j / 4 * .1); if (j < 4 && i < n) { const q = j * (n + 1) + i; idx.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1) } }
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'), m = g.createImageData(512, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 512; x++) { const q = px(photo, 582 + tri(x / 512 * 5) * 108, 560 + y * .8), e = (y * 512 + x) * 4; m.data[e] = q[0] * .85; m.data[e + 1] = q[1] * .85; m.data[e + 2] = q[2] * .85; m.data[e + 3] = 255 } g.putImageData(m, 0, 0)
+  const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.repeat.set(1.1, 10); tx.wrapS = tx.wrapT = T.RepeatWrapping; const q = new T.BufferGeometry; q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals(); return new T.Mesh(q, new T.MeshStandardMaterial({ map: tx, roughness: .92, side: T.DoubleSide })) })()
+const J = { thA: [83.5, 176], shA: [83.5, 257], thB: [114.5, 176], shB: [114.5, 257], arA: [64, 71], arB: [137, 71], hd: [100, 52] }
 const joint = (k, ...m) => { const o = new T.Group, i = new T.Group, [x, y] = J[k]; o.position.set(x, -y, 0); i.position.set(-x, y, 0); i.add(...m); o.add(i); o.name = k; return o }
 const fig = new T.Group; fig.position.set(-100, 180, 0)
-fig.add(joint('thA', joint('shA', shoe(87)), legs[0]), joint('thB', joint('shB', shoe(112)), legs[1]), hip, torso, neck, joint('arA', joint('foA', foreA), armA), joint('arB', joint('foB', foreB), armB), joint('hd', head))
-// His annoyed face, made from his own picture. k is how annoyed (0 to 1), eye how far the eye roll has started, look where the eyes point
-const F = 4, HW = src.head.w, HH = src.head.h, photo = await new Promise((r) => { const i = new Image; i.onload = () => r(i); i.src = `/assets/${A.head}.webp` })
-// Warps are [x, y, width, height, move x, move y]. e: brow (up is 1), press (mouth), lift (upper lids), shut (lids closed, 0 to 1), look [x, y]
-const EYES = [
-  { c: [83, 134], up: [[68.5, 138.5], [73, 131.5], [83, 127], [92, 130.5], [98, 137]], low: [[68.5, 138.5], [75, 141], [83, 141.5], [91, 140], [98, 137]], white: '#c9bdb0', lid: '#63402f', line: '#150c0a' },
-  { c: [156.5, 132.5], up: [[143.5, 133.5], [148, 128], [156.5, 125.5], [164.5, 129], [169.5, 135]], low: [[143.5, 133.5], [149, 137.5], [156.5, 139], [164, 138], [169.5, 135]], white: '#e9e0d6', lid: '#a87459', line: '#1d110d' }]
-function face(e) {
-  const c = document.createElement('canvas'); c.width = HW * F; c.height = HH * F; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(photo, 0, 0, c.width, c.height)
-  const PULL = [[80, 113, 24, 8, 0, -4.5 * e.brow], [155, 112, 24, 8, 0, -5 * e.brow], [83, 125, 15, 5, 0, -e.lift], [156, 123, 15, 5, 0, -e.lift], [96, 211, 12, 9, 1 * e.press, 3 * e.press], [151, 210, 12, 9, 3.5 * e.press, .5 * e.press], [124, 209, 22, 9, 2 * e.press, -2 * e.press]]
-  const a = g.getImageData(0, 0, c.width, c.height), o = g.createImageData(c.width, c.height), W = c.width, H = c.height
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let X = x, Y = y; for (const [cx, cy, w, h, mx, my] of PULL) { const q = Math.exp(-(((x / F - cx) / w) ** 2) - ((y / F - cy) / h) ** 2) * F; X -= mx * q; Y -= my * q }
-    X = Math.max(0, Math.min(W - 1.01, X)); Y = Math.max(0, Math.min(H - 1.01, Y)); const i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, q = (j * W + i) * 4, d = (y * W + x) * 4
-    for (let n = 0; n < 4; n++) o.data[d + n] = (a.data[q + n] * (1 - u) + a.data[q + 4 + n] * u) * (1 - v) + (a.data[q + W * 4 + n] * (1 - u) + a.data[q + W * 4 + 4 + n] * u) * v
-  }
-  g.putImageData(o, 0, 0); g.scale(F, F)
-  const curve = (pts, back) => { const q = back ? [...pts].reverse() : pts; if (!back) g.moveTo(...q[0]); for (let i = 1; i < q.length - 1; i++) { const n = i === q.length - 2 ? q[i + 1] : [(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2]; g.quadraticCurveTo(...q[i], ...n) } }
-  for (const E of EYES) {
-    const top = E.up.map(([x, y], i) => [x, y - e.lift * [0, .7, 1.15, .7, 0][i]]), edge = top.map(([x, y], i) => [x, y + (E.low[i][1] - .6 - y) * e.shut]), [cx, cy] = E.c
-    g.save(); g.beginPath(); curve(top); curve(E.low, true); g.closePath(); g.clip()
-    g.fillStyle = E.white; g.fillRect(cx - 20, cy - 16, 40, 32)
-    const sh = g.createRadialGradient(cx, cy + 3, 5, cx, cy + 3, 18); sh.addColorStop(0, 'rgba(70,35,25,0)'); sh.addColorStop(1, 'rgba(70,35,25,.75)'); g.fillStyle = sh; g.fillRect(cx - 20, cy - 16, 40, 32)
-    const ix = cx + e.look[0] * 8, iy = cy - e.look[1] * 8, sq = 1 - .12 * Math.abs(e.look[0]), R = 7.2
-    g.save(); g.translate(ix, iy); g.scale(sq, 1 - .1 * Math.abs(e.look[1])); const ir = g.createRadialGradient(0, 1.5, 1, 0, 0, R); ir.addColorStop(0, '#4a2a18'); ir.addColorStop(.7, '#2f190f'); ir.addColorStop(1, '#120a07'); g.filter = 'blur(.8px)'; g.fillStyle = ir; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.filter = 'none'; g.fillStyle = '#050303'; g.beginPath(); g.arc(0, 0, 3.1, 0, 7); g.fill(); g.restore()
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(ix * .6 + cx * .4 + 2.2, iy * .6 + cy * .4 - 1.4, 1.15, 0, 7); g.fill()
-    // shadow of the upper lid, and the lid itself during a blink
-    g.filter = 'blur(3px)'; g.strokeStyle = 'rgba(25,12,8,.6)'; g.lineWidth = 4; g.beginPath(); curve(edge); g.stroke(); g.filter = 'none'
-    if (e.shut > .01) { g.fillStyle = E.lid; g.beginPath(); curve(top.map(([x, y]) => [x, y - 2])); curve(edge, true); g.closePath(); g.fill() }
-    g.restore(); g.lineCap = 'round'; g.strokeStyle = E.line; g.lineWidth = 1.7; g.beginPath(); curve(edge); g.stroke(); g.strokeStyle = 'rgba(90,45,32,.55)'; g.lineWidth = .8; g.beginPath(); curve(E.low); g.stroke()
-  }
-  const d = g.getImageData(0, 0, W, H), s = { w: W, h: H, d: d.data }; return (_, x, y) => px(s, x * F, y * F)
-}
-const express = (e) => { const key = JSON.stringify(e); if (express.key === key) return; express.key = key; head.material.map.dispose(); head.material.map = head.userData.bake(face(e)) }
-fig.getObjectByName('hd').scale.setScalar(.84)
+fig.add(joint('thA', joint('shA', shoe(83.5)), legs[0]), joint('thB', joint('shB', shoe(114.5)), legs[1]), hip, torso, neckMap, collar, joint('arA', arms[0]), joint('arB', arms[1]), joint('hd', head, hairMesh, ...ears))
 const world = new T.Group, scene = new T.Scene; world.add(fig); scene.add(world)
-scene.add(new T.HemisphereLight('#fff8f0', '#8a8078', .9)); const key = new T.DirectionalLight('#fff6ec', 1.8); key.position.set(-260, 420, 520); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.blurSamples = 24; key.shadow.bias = -.002; key.shadow.normalBias = 1.5; Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 100, far: 1400 }); scene.add(key)
-const rim = new T.DirectionalLight('#9fe6dc', 1.3); rim.position.set(300, 160, -320); scene.add(rim); const rim2 = rim.clone(); rim2.position.x = -300; scene.add(rim2)
+scene.add(new T.HemisphereLight('#fff8f0', '#8a8078', .9)); const key = new T.DirectionalLight('#fff6ec', 1.5); key.position.set(-260, 420, 520); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.blurSamples = 24; key.shadow.bias = -.002; key.shadow.normalBias = 1.5; Object.assign(key.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 100, far: 1400 }); scene.add(key)
+const fill = new T.DirectionalLight('#fff2e6', .75); fill.position.set(380, 160, 300); scene.add(fill)
+const rim = new T.DirectionalLight('#c4e6e0', .45); rim.position.set(300, 160, -320); scene.add(rim); const rim2 = rim.clone(); rim2.position.x = -300; scene.add(rim2)
 fig.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true })
 const cam = new T.PerspectiveCamera(20, 1, 10, 4000)
 const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); document.body.append(gl.domElement); gl.shadowMap.enabled = true; gl.shadowMap.type = T.VSMShadowMap
 scene.environment = new T.PMREMGenerator(gl).fromScene(new RoomEnvironment, .04).texture; scene.environmentIntensity = .45
-// pose values are [swing forward, swing sideways] in degrees
+// pose values are [swing forward, swing sideways, twist] in degrees; elA and elB bend the elbows
 const POSES = window.POSES = {
-  stand: { thA: [0, 2], thB: [0, -2], arA: [4, 15], foA: [-10, -6], arB: [4, -15], foB: [-10, 6] },
-  crouch: { y: -34, body: [16, 0], thA: [-72, 8], shA: [98, 0], thB: [-72, -8], shB: [98, 0], arA: [48, 22], foA: [-24, 0], arB: [48, -22], foB: [-24, 0], hd: [-16, 0] },
-  leap: { body: [-6, 0], thA: [-52, 12], shA: [84, 0], thB: [22, -12], shB: [48, 0], arA: [-30, 138], foA: [-18, 14], arB: [-30, -138], foB: [-18, -14], hd: [-8, 0] } }
+  stand: { thA: [0, 1.5], thB: [0, -1.5], arA: [3, 7], elA: -14, arB: [3, -7], elB: -14 },
+  crouch: { y: -34, body: [16, 0], thA: [-72, 6], shA: [98, 0], thB: [-72, -6], shB: [98, 0], arA: [46, 14], elA: -30, arB: [46, -14], elB: -30, hd: [-16, 0] },
+  leap: { body: [-6, 0], thA: [-52, 10], shA: [84, 0], thB: [22, -10], shB: [48, 0], arA: [-30, 132], elA: -25, arB: [-30, -132], elB: -25, hd: [-8, 0] } }
 const key3 = (t, ...k) => { let i = 1; while (i < k.length - 1 && t > k[i][0]) i++; const [a, u] = k[i - 1], [b, v] = k[i], s = ss(a, b, t); return u + (v - u) * s }
-const CALM = { brow: 0, press: 0, lift: 0, shut: 0, look: [0, 0] }
-// The turn, for t from 0 to 1: he turns round once and checks his watch
-window.turn = (t) => { const w = key3(t, [0, 0], [.34, 0], [.6, 1], [.8, 1], [1, 0]), b = Math.sin(t * Math.PI * 4); return { yaw: key3(t, [0, 0], [.74, 360], [1, 360]), pose: {
-  ...POSES.stand, arA: [4 + 2 * b, 15], arB: [4 - 46 * w, -15 + 5 * w, -62 * w], foB: [-10 - 92 * w, 6 - 6 * w], hd: [20 * w, 0, 14 * w] } } }
-// The eye roll, for t from 0 to 1: eyes go to one side, over the top and down the other side, then a slow blink
-window.roll = (t) => { const r = key3(t, [0, 0], [.1, 0], [.66, 1], [1, 1]), out = key3(t, [0, 0], [.14, 1], [.62, 1], [.78, 0], [1, 0]), a = Math.PI * (1.02 - 1.04 * r), up = Math.sin(Math.max(0, Math.min(Math.PI, a)))
-  return { yaw: 0, pose: POSES.stand, e: { brow: key3(t, [0, 0], [.3, 1], [.6, 1], [.82, 0], [1, 0]), press: key3(t, [0, 0], [.35, 1], [.85, 1], [1, 0]), lift: 3 * up * out, shut: key3(t, [0, 0], [.74, 0], [.84, .88], [.88, .88], [1, 0]), look: [Math.cos(a) * .8 * out, up * 1.02 * out] } } }
+// For t from 0 to 1: he turns round once and checks his watch. At t = .72 he is looking at it, and the CSS holds that picture
+window.turn = (t) => { const w = key3(t, [0, 0], [.4, 0], [.72, 1], [1, 0]), b = Math.sin(t * Math.PI * 4) * (1 - w); return { yaw: key3(t, [0, 0], [.72, 352], [1, 360]), pose: { ...POSES.stand, arA: [3 + 3 * b, 7], arB: [3 - 3 * b - 43 * w, -7 - 2 * w, -66 * w], elB: -14 - 92 * w, hd: [24 * w, 0, 16 * w] } } }
 // Draws one picture. crop is [x, y, width, height] inside a 220 x 400 frame, size is the scale
 window.shot = (G, size = 2, [x, y, w, h] = [0, 0, 220, 400]) => {
-  const q = G.pose, r = Math.PI / 180; express(G.e || CALM)
+  const q = G.pose, r = Math.PI / 180
   fig.traverse((o) => { if (J[o.name]) { const [a, b, c = 0] = q[o.name] || [0, 0]; o.rotation.set(a * r, c * r, -b * r, 'ZXY') } })
-  bend(legs[0], q.shA?.[0] || 0); bend(legs[1], q.shB?.[0] || 0)
+  bend(legs[0], q.shA?.[0] || 0); bend(legs[1], q.shB?.[0] || 0); bend(arms[0], q.elA || 0); bend(arms[1], q.elB || 0)
   world.rotation.set((q.body?.[0] || 0) * r, (G.yaw || 0) * r, 0, 'YXZ'); world.position.y = (q.y || 0) + 2
   gl.setSize(w * size, h * size); cam.aspect = 220 / 400; cam.position.set(0, 30, 1160); cam.lookAt(0, 0, 0); cam.setViewOffset(220 * size, 400 * size, x * size, y * size, w * size, h * size); gl.render(scene, cam); return gl.domElement.toDataURL('image/png')
 }
