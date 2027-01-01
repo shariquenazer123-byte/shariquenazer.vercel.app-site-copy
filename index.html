@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>document.documentElement.className = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'motion opening'
+<script>document.documentElement.className = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'motion'
 // If the site's script fails or takes too long, show the still version, which needs no script
 const still = () => { document.documentElement.className = 'calm' }
 window.openingTimer = setTimeout(still, 6000)
@@ -25,7 +25,6 @@ addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') still() },
 <body>
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="ad" aria-hidden="true"><div class="ad-in"><div class="ph-box"><svg viewBox="0 0 120 80"><path d="M0 80L38 28l22 28 16-18 44 42Z"/><circle cx="88" cy="18" r="10"/></svg><span>Your ad here</span></div><span class="ad-t">Ad 1 of 1 · 0:15</span><span class="ad-s">Skip ad</span><i class="ad-p"></i></div><i class="cur"><svg viewBox="0 0 24 30"><path d="M2 1v23l6-5 4 9 4-2-4-9h8Z"/></svg></i></div>
 <header class="top"><a href="#top" class="me-link">Sharique Nazer</a>
   <nav aria-label="Main"><a href="#work">Work</a><a href="#career">Career</a><a href="#contact">Contact</a></nav></header>
 

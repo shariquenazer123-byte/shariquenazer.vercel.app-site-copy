@@ -2,7 +2,7 @@
 
 One-page portfolio for Sharique Nazer, a digital marketer in Doha, Qatar. Live at https://shariquenazer.vercel.app
 
-This folder is a copy downloaded from the live site on 1 January 2027, not the original source project. It is plain HTML, CSS and compressed JavaScript with no build step. No edits had been made to the site when this file was written.
+This folder is a copy downloaded from the live site on 1 January 2027, not the original source project. It is plain HTML, CSS and compressed JavaScript with no build step. The edits since then are in the git history.
 
 ## Rules from the owner
 
@@ -41,6 +41,7 @@ Work cards, in order: `k-crm`, `k-compare` (ICON website), `k-ranks` (ICON SEO),
 - Each video needs `name.mp4`, `name-loop.mp4` and `name.webp`. The script works out the loop's name from the link.
 - The `<html>` class is `motion` normally and `calm` with reduced motion, or if the script fails. Changes must work in both.
 - The page description appears three times in the `<head>`: description, `og:description` and the JSON-LD block. The hero has similar wording. Keep them in step.
+- The fake ad intro ("Your ad here", "Skip ad") was removed at the owner's request. Don't add the `opening` class back to `<html>`: it starts that intro.
 
 ## Check every change
 
