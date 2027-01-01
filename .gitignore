@@ -1,0 +1,6 @@
+phone-check/
+node_modules/
+.env*
+.vercel/
+*.zip
+.DS_Store

@@ -1,0 +1,53 @@
+# Sharique Nazer: portfolio site
+
+One-page portfolio for Sharique Nazer, a digital marketer in Doha, Qatar. Live at https://shariquenazer.vercel.app
+
+This folder is a copy downloaded from the live site on 1 January 2027, not the original source project. It is plain HTML, CSS and compressed JavaScript with no build step. No edits had been made to the site when this file was written.
+
+## Rules from the owner
+
+1. Edit `index.html` and the CSS directly.
+2. Leave the JavaScript in `assets` alone. If a change can't be done without it, say so first.
+3. Check every change at phone width.
+
+## Files
+
+- `index.html`: all the page's text and structure
+- `assets/index-B-ARkHLT.css`: all styles, compressed onto one line. Make small targeted edits; don't reformat or rename it.
+- `assets/index-DdxzQQXg.js`: compressed script for the animations and video player. Don't edit.
+- `assets/*.webp`: body parts of the animated figure, loaded by the script. Don't rename.
+- `img/`, `video/`, `fonts/`, `og.jpg` (share image), `favicon.svg`, `robots.txt`, `sitemap.xml`
+- `tools/check-phone.js`: the phone check. It was added to this copy and isn't part of the live site.
+- `.vercelignore`: added to keep this file and the tools off the live site
+
+## Page order
+
+Section ids: `top` (hero), `skills`, `statement`, `do` (What I do, 4 steps), `work` (9 cards), `edits` (4 videos), `career`, `contact`. The bar fixed to the bottom of the screen shows the position in the page.
+
+Work cards, in order: `k-crm`, `k-compare` (ICON website), `k-ranks` (ICON SEO), `k-search` (Formost map), `k-ads` (ICON Meta Ads), `k-site` (Ethical Broker DXB), `k-image` (Savage Fitness), `k-growth` (Formost Google Ads), `k-tracking` (ICON tracking).
+
+## Look
+
+- Colours are variables in `:root`: `--graphite #1d1e20`, `--panel #2a2c2f`, `--line #45484d`, `--cream #f1ebdf`, `--dim #b3aea4`, `--red #ff4632`, `--coral #f58a6c`, `--teal #4fb3a5`, `--mustard #e2b13c`. Use these, not new colours.
+- Cards take their colour from `c-cream`, `c-coral`, `c-teal` or `c-mustard`.
+- Fonts: Anybody for headings (`--display`), Martian Mono for text (`--mono`), both served from `fonts/`.
+- The main phone/desktop split is at 720px. Phone styles use `max-width:719px`, with an extra one at 345px.
+- Copy is plain, short and in first person. Don't invent results or numbers.
+
+## Easy to break
+
+- The script finds elements by class. Don't rename or remove these in `index.html`: `.ads-in`, `.card`, `.card-in`, `.career`, `.clip`, `.clip-y`, `.close`, `.compare`, `.contact`, `.crec`, `.crm`, `.ct`, `.cut`, `.do`, `.dots`, `.edits`, `.end`, `.ev`, `.f-red`, `.fill`, `.fin`, `.flow`, `.growth`, `.hero`, `.in`, `.jc`, `.job`, `.lane`, `.lanes`, `.ln`, `.mover`, `.mq`, `.mq-set`, `.name`, `.nd`, `.pause`, `.ph`, `.phone`, `.play`, `.player`, `.portrait`, `.pulse`, `.q`, `.r1`, `.ranks`, `.row`, `.s1`, `.scrub`, `.search`, `.site`, `.skills`, `.statement`, `.step`, `.ticks`, `.track`, `.tracking`, `.txt`, `.v-auto`, `.view`, `.vis`, `.w`, `.work`. This list came from searching compressed code and may miss some, so keep other existing classes too.
+- Each job in `career` has its text twice, in `.base` and `.fill`. Change both. Its `data-a`, `data-z` and `--a`, `--w` values set its place on the timeline.
+- Each video needs `name.mp4`, `name-loop.mp4` and `name.webp`. The script works out the loop's name from the link.
+- The `<html>` class is `motion` normally and `calm` with reduced motion, or if the script fails. Changes must work in both.
+- The page description appears three times in the `<head>`: description, `og:description` and the JSON-LD block. The hero has similar wording. Keep them in step.
+
+## Check every change
+
+Run `node tools/check-phone.js` (needs Playwright with Chromium). It tests 390px, 320px and 390px with reduced motion, and fails on script errors, missing files or sideways scrolling. Then look at the screenshots in `phone-check/` for the part that changed.
+
+Work cards wipe in as you scroll, so a half-drawn card in a screenshot is normal.
+
+## Going live
+
+Edits here don't change the live site. It has to be deployed to Vercel. If the site is later redeployed from the original project, it will overwrite these edits unless they are made there too.
