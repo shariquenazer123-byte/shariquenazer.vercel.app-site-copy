@@ -19,6 +19,7 @@ This folder is a copy downloaded from the live site on 1 January 2027, not the o
 - `img/`, `video/`, `fonts/`, `og.jpg` (share image), `favicon.svg`, `robots.txt`, `sitemap.xml`
 - `tools/check-phone.js`: the phone check. It was added to this copy and isn't part of the live site.
 - `.vercelignore`: added to keep this file and the tools off the live site
+- `vercel.json`: added so Vercel serves these files as they are, with no install or build
 
 ## Page order
 
