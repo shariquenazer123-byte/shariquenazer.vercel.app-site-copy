@@ -9,7 +9,7 @@ const still = () => { document.documentElement.className = 'calm' }
 window.openingTimer = setTimeout(still, 16000)
 addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') still() }, true)
 // Load the jumping figure early. The loader picture comes first
-window.figure = document.documentElement.className !== 'motion opening' ? [] : ['/img/loader', '/img/mini-head', '/assets/armA-Ct3xjSf5', '/assets/armB-utOFJmiG', '/assets/foreA-DpNoJURx', '/assets/foreB-myfiLPt_', '/assets/hip-ClS_uXet', '/assets/shinA-BuV7hPjQ', '/assets/shinB-CFnwd4Mf', '/assets/thighA-CY2b71hW', '/assets/thighB-NO1t19Yq', '/assets/torso-DyE_mxkx'].map((n) => Object.assign(new Image(), { src: `${n}.webp` }))</script>
+window.figure = document.documentElement.className !== 'motion opening' ? [] : ['/img/loader', '/img/mini-shinA', '/img/mini-thighA', '/img/mini-shinB', '/img/mini-thighB', '/img/mini-hip', '/img/mini-torso', '/img/mini-foreA', '/img/mini-armA', '/img/mini-foreB', '/img/mini-armB', '/img/mini-head'].map((n) => Object.assign(new Image(), { src: `${n}.webp` }))</script>
 <title>Sharique Nazer | Digital Marketer in Doha, Qatar</title>
 <meta name="description" content="Digital marketer in Doha. I help businesses grow with marketing people actually stop for: ads, SEO, content, websites and AI automations. Over four years in India, Saudi Arabia and Qatar.">
 <link rel="canonical" href="https://srqthemarketer.vercel.app/">
@@ -23,14 +23,14 @@ window.figure = document.documentElement.className !== 'motion opening' ? [] : [
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" crossorigin href="/assets/index-DdxzQQXg.js">
   <script type="module">
-// The loader: the small 3D figure is scanned inside a shield while the page loads, checks his watch, then leaps off as the site's script starts the opening
+// The loader: the small figure is scanned inside a shield while the page loads, checks his watch, then leaps off as the site's script starts the opening
 const root = document.documentElement, box = document.querySelector('.loader'), turn = box.querySelector('.turn')
 const opening = () => root.classList.contains('opening'), wait = (ms) => new Promise((r) => setTimeout(r, ms))
 if (opening()) {
   await Promise.race([window.figure[0].decode().catch(() => {}), wait(4000)])
   box.classList.add('on')
   await Promise.race([Promise.all(window.figure.map((i) => i.decode().catch(() => {}))), wait(6000)])
-  // Let him finish his turn and eye roll, so he faces the front
+  // Let him finish his turn and look at his watch, so he faces the front
   await Promise.race([new Promise((r) => turn.addEventListener('animationiteration', r, { once: true })), wait(4400)])
   box.classList.add('crouch')
   await wait(170)
@@ -42,14 +42,18 @@ try { await import('/assets/index-DdxzQQXg.js') } catch { still() }
 if (play) history.replaceState(history.state, '', address)
 if (opening()) {
   const show = window.__opening
-  // His head from the real photo, in place of the script's painted one
-  document.querySelector('.toon .hd image')?.setAttribute('href', '/img/mini-head.webp')
+  // The man who jumps across the letters is the same one as in the loader: swap the script's painted parts for photo ones (name, x, y, width, height, in the order the script draws them)
+  const parts = [['shinA', 68.95, 248.42, 32.63, 110.0], ['thighA', 66.84, 161.05, 38.42, 115.26], ['shinB', 99.47, 248.42, 31.58, 110.0], ['thighB', 95.26, 161.05, 39.47, 115.26], ['hip', 64.21, 167.89, 72.63, 42.63], ['torso', 60.53, 47.89, 82.11, 142.11], ['foreA', 51.05, 121.05, 21.05, 80.0], ['armA', 45.26, 67.37, 30.53, 74.74], ['foreB', 123.68, 122.11, 25.26, 76.84], ['armB', 127.37, 68.95, 28.42, 73.16], ['head', 78.95, 5.26, 46.32, 60.53]]
+  document.querySelectorAll('.toon image').forEach((image, i) => {
+    const [name, x, y, width, height] = parts[i]
+    for (const [key, value] of Object.entries({ href: `/img/mini-${name}.webp`, x, y, width, height })) image.setAttribute(key, value)
+  })
   if (show) {
     // He jumps across 6 letters, not 8: take out the jumps onto the 4th and 2nd, and close the gaps
-    const jump = .29, parts = show.getChildren(false)
+    const jump = .29, tweens = show.getChildren(false)
     for (const from of [2.68, 2.1]) {
       const to = from + jump
-      for (const c of parts) {
+      for (const c of tweens) {
         const start = c.startTime(), at = start + .001, figure = c.targets?.().some((e) => e.closest?.('.toon'))
         if (at >= to) c.startTime(start - jump)
         else if (at >= from) { if (figure) c.kill() }

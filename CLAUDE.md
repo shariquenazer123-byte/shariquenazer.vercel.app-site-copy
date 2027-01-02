@@ -48,7 +48,7 @@ Work cards, in order: `k-crm`, `k-compare` (ICON website), `k-ranks` (ICON SEO),
 - The inline script at the end of the `<head>` loads the main script. Visitors with reduced motion, or arriving on a link such as `#work`, skip the opening.
 - `img/loader.webp` holds 37 pictures, 10 across and 4 down: 23 turning, 12 checking the watch, then a crouch and a leap. They were made from the owner's photo with ElevenLabs (Seedream 5.5, with the owner's approval), cut out and smoothed with in-between pictures. The untouched original is `tools/loader/figure-source.webp`. If the pictures change, the `turn` steps in the CSS must change too.
 - In the career section, jobs come first and studies and languages (`.study`) come below them. The owner asked for that order.
-- `img/mini-head.webp` is his head cut from the same photo. The inline script puts it on the figure that jumps on the letters, in place of the painted one.
+- `img/mini-*.webp` are the same man cut into 11 body parts (from the loader's first picture). The inline script puts them, with their positions, on the figure that jumps on the letters, in place of the site script's painted parts. The owner wants both figures to be the same man.
 
 ## Check every change
 
