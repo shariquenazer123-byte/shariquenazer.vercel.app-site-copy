@@ -59,3 +59,4 @@ Work cards wipe in as you scroll, so a half-drawn card in a screenshot is normal
 ## Going live
 
 Edits here don't change the live site. It has to be deployed to Vercel. If the site is later redeployed from the original project, it will overwrite these edits unless they are made there too.
+- `Sharique-Nazer-CV.pdf` is the owner's CV, linked from the intro and the contact section. The numbers under the intro (`.nums`) were given by the owner; keep them in step with the CV.
