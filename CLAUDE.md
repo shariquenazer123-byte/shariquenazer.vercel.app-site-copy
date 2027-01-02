@@ -42,11 +42,12 @@ Work cards, in order: `k-crm`, `k-compare` (ICON website), `k-ranks` (ICON SEO),
 - Each video needs `name.mp4`, `name-loop.mp4` and `name.webp`. The script works out the loop's name from the link.
 - The `<html>` class is `motion` normally and `calm` with reduced motion, or if the script fails. Changes must work in both.
 - The page description appears three times in the `<head>`: description, `og:description` and the JSON-LD block. The hero has similar wording. Keep them in step.
-- Opening: a loader (`.loader` in `index.html`, styles at the end of the CSS) shows a realistic small 3D figure inside a hologram shield. He turns once and checks his watch, nothing else: the owner did not want a zoom or an eye roll. One loop lasts 3.8 seconds. Then he leaps and the site's script plays its own animation: letters burst out and he jumps across them. The owner wants all of this, with natural proportions rather than a cartoon look.
+- Opening: a loader (`.loader` in `index.html`, styles at the end of the CSS) shows a realistic small figure of the owner inside a hologram shield. He turns once and checks his watch, nothing else: the owner did not want a zoom or an eye roll. One loop lasts 3.9 seconds. Then he leaps and the site's script plays its own animation: letters burst out and he jumps across them. The owner wants all of this, with natural proportions rather than a cartoon look.
 - The script has him jump 8 times. The inline script takes out 2 jumps by getting hold of the animation through the script's own `?pause` setting, without changing the script file.
 - The fake ad that used to open the site is not wanted. The script still expects its elements, so an empty, hidden `.ad` stays in `index.html`, and the inline script starts after the ad's time. Keep both.
 - The inline script at the end of the `<head>` loads the main script. Visitors with reduced motion, or arriving on a link such as `#work`, skip the opening.
-- `img/loader.webp` (48 frames, 8 by 6) is made by `tools/loader/render.js` from the 3D model in `tools/loader/model.html`, which is built from the photo `img/sharique-1160.webp`. If the number of frames changes, the `turn` steps in the CSS must change too.
+- `img/loader.webp` holds 37 pictures, 10 across and 4 down: 23 turning, 12 checking the watch, then a crouch and a leap. They were made from the owner's photo with ElevenLabs (Seedream 5.5, with the owner's approval), cut out and smoothed with in-between pictures. The untouched original is `tools/loader/figure-source.webp`. If the pictures change, the `turn` steps in the CSS must change too.
+- In the career section, jobs come first and studies and languages (`.study`) come below them. The owner asked for that order.
 - `img/mini-head.webp` is his head cut from the same photo. The inline script puts it on the figure that jumps on the letters, in place of the painted one.
 
 ## Check every change
